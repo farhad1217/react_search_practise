@@ -1,21 +1,63 @@
-import { useState } from "react"
+import { useState, useEffect } from "react";
 
-const text = "abcdefghijklmnopqrstuvwxyz"
+export default function Search() {
+  const [search, setSerach] = useState("");
+  const [data, setData] = useState([]);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
 
-export default function Search(){
-    const [search, setSerach] = useState("")
-    let first = ""
-    let searched = ""
-    let last = ""
-    if(search && text.includes(search)){
-        let index = text.indexOf(search)
-        let len = search.length
-        first = text.slice(0, index)
-        searched = text.slice(index, index + len)
-        last = text.slice(index + len, text.length)
+    return () => clearTimeout(timer);
+  }, [search]);
+  useEffect(() => {
+    async function fetchData() {
+      if (!debouncedSearch.trim()) {
+        setData([]);
+        return;
+      }
+      const res = await fetch(
+        `https://dummyjson.com/recipes/search?q=${debouncedSearch}`,
+      );
+      const dataa = await res.json();
+      const onlyName = (dataa.recipes || []).map((item) => item.name);
+      setData(onlyName);
     }
-    return <div>
-        <input type="text" value={search} onChange={(event)=>setSerach(event.target.value)} placeholder="What you want to Search"/>
-        <p>{first}<strong>{searched}</strong>{last}</p>
+    fetchData();
+  }, [debouncedSearch]);
+  let display = [];
+  data.forEach((text, i) => {
+    const s = debouncedSearch.trim();
+    if (!s) return;
+    let first = "";
+    let searched = "";
+    let last = "";
+    if (s && text.toLowerCase().includes(s.toLowerCase())) {
+      let index = text.toLowerCase().indexOf(s.toLowerCase());
+      let len = s.length;
+      first = text.slice(0, index);
+      searched = text.slice(index, index + len);
+      last = text.slice(index + len, text.length);
+      display.push(
+        <p key={`${text}-${i}`}>
+          {first}
+          <strong>{searched}</strong>
+          {last}
+        </p>,
+      );
+    }
+  });
+
+  return (
+    <div>
+      <input
+        type="text"
+        value={search}
+        onChange={(event) => setSerach(event.target.value)}
+        placeholder="What you want to Search"
+      />
+      {display}
     </div>
+  );
 }
